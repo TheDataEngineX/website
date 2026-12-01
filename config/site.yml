@@ -1,17 +1,14 @@
 site:
   name: TheDataEngineX
   url: https://thedataenginex.org
-  description: DataEngineX platform — run AI agents, data pipelines, and ML workflows on your own infrastructure
+  description: TheDataEngineX - Clarity, Foresight, Action. One platform that helps small businesses know what is true, see what is coming, and act on it, with proof for every number.
 
 repos:
   dataenginex:
     display_name: DataEngineX
-    description: Python library for data engineering & AI agents
+    description: The foundation (Layer 0) - Python-first definitions, contracts, and medallion pipelines on DuckDB
   dex-studio:
-    display_name: DEX Studio
-    description: Self-hosted web UI for the DataEngineX platform
-  infradex:
-    display_name: InfraDEX
-    description: GitOps infrastructure for DataEngineX on Kubernetes
+    display_name: dex-studio
+    description: The runtime (Layer 1) - loads and runs DataEngineX projects, one image locally and in the cloud
 
 og_default_image: /theme/img/og-card.png

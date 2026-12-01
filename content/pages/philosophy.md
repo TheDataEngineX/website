@@ -1,284 +1,52 @@
 ---
-title: Philosophy — The DataEngineX Way
+title: DataEngineX Philosophy - How We Build
 slug: philosophy
-description: Core principles behind DataEngineX: library-first, config-driven, pluggable backends, local-first, security primitives.
+description: TheDataEngineX philosophy - one discipline across data, ML, and AI. Definitions as code, gates before claims, a receipt for every run.
 template: page
 ---
 
-## The DataEngineX Philosophy
+## One discipline, three pillars
 
-> **One file. One library. Data + ML + AI unified.**
+We help small businesses know what is true, see what is
+coming, and act on it. Three pillars carry that promise, and
+one discipline runs underneath all three:
 
----
+- **CLARITY** - what is true? (the Data System)
+- **FORESIGHT** - what will happen? (the ML System)
+- **ACTION** - what to do, and help doing it (the AI System)
 
-## 1. Library, Not Platform
+The discipline: everything is defined as code, checked by a
+contract or an evaluation gate before it ships, and proven
+by a receipt for every run - data pipeline, model training,
+prediction, or AI session. If a number, forecast, or answer
+cannot show where it came from, how it was checked, and what
+it cost, it does not ship.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Traditional Platform          DataEngineX                          │
-│  ─────────────────────          ─────────────                       │
-│  You deploy our server         You import our library               │
-│  You adapt to our API          You own the server layer             │
-│  Our auth, our scaling         Your auth, your scaling              │
-│  Upgrade = migration           Upgrade = pip install -U             │
-│  Multi-tenant by default       Single-tenant by default             │
-└─────────────────────────────────────────────────────────────────────┘
-```
+## The layers
 
-**Why:** Platforms force you into their operational model. Libraries let you choose yours.
+| Layer | Repository | What it is |
+|-------|-----------|------------|
+| Layer 0 - foundation | **dataenginex** | Python-first definitions, contracts, and one local engine on DuckDB. No UI, no accounts, no cloud. |
+| Layer 1 - runtime | **dex-studio** | Loads and runs DataEngineX projects. One image, identical on a laptop and in the cloud. |
+| Layer 2 - apps | domain apps, **dex** (AI services) | Applications built on the foundation: domain apps per vertical, and AI services over the data the foundation certifies. |
 
-- **Zero infrastructure** to run: `pip install dataenginex` works offline
-- **You own the HTTP layer** — FastAPI, Flask, Lambda, notebook, CLI
-- **No multi-tenancy** — each app = isolated process = simple
-- **Version upgrades** are `pip install`, not migration projects
+Apps depend on the foundation, never the other way around.
+The foundation is Apache-2.0 licensed.
 
----
+## What we don't do
 
-## 2. Config-Driven, Code-Optional
-
-```yaml
-# dex.yaml — your entire stack in one file
-project:
-  name: customer-intelligence
-
-data:
-  sources:
-    events:
-      type: kafka
-      connection: {bootstrap: "kafka:9092"}
-  pipelines:
-    enrich_users:
-      source: events
-      transforms:
-        - type: filter
-          condition: "event_type = 'purchase'"
-        - type: derive
-          expression: "amount * 1.2"
-          name: revenue_usd
-      destination: silver.enriched_purchases
-
-ml:
-  tracking: mlflow
-  tracking:
-    uri: "http://mlflow:5000"
-  experiments:
-    churn_model:
-      model_type: xgboost
-      target: churned_30d
-      features: [recency, frequency, monetary]
-
-ai:
-  llm:
-    provider: ollama
-    model: llama3.1
-  retrieval:
-    strategy: hybrid
-  agents:
-    analyst:
-      runtime: builtin
-      system_prompt: "You are a data analyst. Use the SQL tool."
-
-observability:
-  metrics: prometheus
-  tracing: otel
-```
-
-**Use it from Python, the `dex` CLI, or the self-hosted web UI. No glue code.**
-
----
-
-## 3. Pluggable Backends, One Pattern
-
-Every subsystem uses the same `BackendRegistry[T]` pattern:
-
-```python
-# Same pattern for connectors, trackers, vector stores, LLMs, agents...
-connector_registry = BackendRegistry[BaseConnector]("connector")
-
-@connector_registry.decorator("csv")
-class CsvConnector(BaseConnector): ...
-
-@connector_registry.decorator("kafka")
-class KafkaConnector(BaseConnector): ...
-
-# In dex.yaml: type: "kafka" → registry.get("kafka") → KafkaConnector
-```
-
-**Result:** Learn one pattern, extend any subsystem. Third-party packages register via entry-points.
-
----
-
-## 4. Local-First, Cloud-Optional
-
-| Default (no extras) | Opt-in Extras |
-|---------------------|---------------|
-| DuckDB compute | PySpark `[data]` |
-| Parquet + DuckDB lakehouse | Delta Lake `[delta]` |
-| SQLite WAL metadata | PostgreSQL `[postgres]` |
-| In-memory vector (DuckDB VSS) | Qdrant `[qdrant]` |
-| JSON experiment tracking | MLflow `[tracking]` |
-| Ollama / OpenAI / Anthropic | LiteLLM (100+ providers) |
-| BM25 + dense retrieval | Elasticsearch (core dep) |
-
-**Base install = ~50MB. Pay for what you use.**
-
----
-
-## 5. Security as a Primitive, Not an Afterthought
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  TRUSTED (Your Code)                                                │
-│  ├── dex-studio (FastAPI app)                                       │
-│  ├── dataenginex (Library)                                          │
-│  └── Project plugins/                                               │
-└─────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  SECURITY BOUNDARY (PrivacyGuard + Sandbox)                         │
-│  ├── PII detection (regex + NER)                                    │
-│  ├── Masking strategies (mask/redact/hash/tokenize/block)           │
-│  ├── Audit log (every outbound call)                                │
-│  ├── Python sandbox (restricted builtins, no imports)               │
-│  └── Resource limits (CPU, memory, time)                            │
-└─────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  UNTRUSTED (External)                                               │
-│  ├── LLM Providers (Ollama, OpenAI, Anthropic)                     │
-│  ├── Vector DBs (Qdrant, Pinecone)                                  │
-│  ├── Cloud Storage (S3, GCS, BigQuery)                              │
-│  ├── Databases (PostgreSQL, MySQL)                                  │
-│  └── Message Queues (Kafka, RabbitMQ)                               │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-**PrivacyGuard wraps every LLM call** — not per-tool, at the boundary. Configure once in `dex.yaml`:
-
-```yaml
-secops:
-  guard:
-    enabled: true
-    default_strategy: mask
-    entities: [PERSON, EMAIL, PHONE, SSN, CREDIT_CARD, IP_ADDRESS]
-    custom_patterns:
-      - name: api_key
-        regex: "sk-[a-zA-Z0-9]{32,}"
-        strategy: redact
-  audit:
-    enabled: true
-    db_path: ".dex/audit.duckdb"
-```
-
----
-
-## 6. Observability Built In, Not Bolted On
-
-| Signal | Tech | Zero-Config |
-|--------|------|-------------|
-| **Logs** | structlog (JSON, KV, pretty) | ✅ |
-| **Metrics** | Prometheus client (`/metrics`) | ✅ |
-| **Traces** | OpenTelemetry SDK | ✅ |
-| **Live logs** | SSE `/system/logs/stream` | ✅ |
-| **Health** | `/health` → component status | ✅ |
-| **Audit** | SQLite (DexStore) | ✅ |
-| **AI costs** | Built-in token tracker | ✅ |
-
----
-
-## 7. Persistence: One SQLite File
-
-```
-.dex/
-├── store.duckdb          # All metadata (WAL mode)
-│   ├── pipeline_runs     # execution history
-│   ├── lineage_events    # data lineage graph
-│   ├── model_artifacts   # ML model registry
-│   ├── quality_runs      # data quality history
-│   ├── audit_log         # security audit trail
-│   ├── ai_memory         # long-term agent memory
-│   ├── ai_episodes       # episodic trajectories
-│   └── catalog_entries   # lakehouse datasets
-├── lakehouse/            # Parquet/Delta files
-│   ├── bronze/           # raw landings
-│   ├── silver/           # cleaned, typed
-│   └── gold/             # business-ready
-└── audit.duckdb          # Separate audit DB
-```
-
-**Why SQLite WAL over DuckDB for metadata?**
-- Multi-process safe: CLI + web server + workers coexist
-- N readers + 1 writer with retries, no `SQLITE_BUSY` crashes
-- Thread-local connections = no shared-state races
-- Portable: single file, backup = `cp`
-
----
-
-## 8. The Three Repos
-
-| Repo | Purpose | Audience | Access |
-|------|---------|----------|--------|
-| **dataenginex** | PyPI library — engine, config, all backends | Developers, ML engineers | Public |
-| **dex-studio** | Web UI — FastAPI + Jinja2 + HTMX | Data teams, analysts | Public |
-| **infradex** | GitOps infra — K3s + ArgoCD + monitoring | Platform engineers | **Private** |
-
-**Relationship:** `dex-studio` imports `dataenginex` directly. `infradex` deploys `dex-studio` via ArgoCD.
-
----
-
-## 9. What We Don't Do
-
-| Anti-Pattern | Our Approach |
+| Anti-pattern | Our approach |
 |--------------|--------------|
-| "Platform" with bundled HTTP server | Library — you own the server |
-| Separate config per subsystem | One `dex.yaml` for everything |
-| Custom DSL for pipelines | Python functions + SQL transforms |
-| Proprietary experiment format | JSON (built-in) or MLflow |
-| Forced SaaS subscription | Self-hosted, MIT licensed |
-| Heavy JS frontend (React/Vue) | Server HTML + HTMX (no build step) |
-| ORM for metadata | Dataclasses + raw SQLite |
-| Framework-specific agents | Pluggable runtime, any LLM |
+| Numbers without provenance | Every result carries its receipt |
+| Models that ship on hope | A model ships only if it beats the naive baseline - and an honest "the data cannot support this forecast" is a valid result |
+| AI answers without sources | Claims carry citations or the system refuses |
+| Cloud-only lock-in | Parse, check, local run, receipts, and serving work without our cloud - contractually |
+| Separate tools per pillar | One definitions format and one gate discipline across data, ML, and AI |
 
----
+## Status
 
-## 10. Built for Production, Designed for Simplicity
-
-```
-Production requirements              DataEngineX reality
-────────────────────────────         ───────────────────
-□ ACID metadata                     □ SQLite WAL
-□ Multi-process safe                □ Thread-local conns + WAL
-□ Pipeline lineage                  □ DexStore lineage_events
-□ Data quality gates                □ Completeness + uniqueness + custom SQL
-□ Model registry with stages        □ dev → staging → prod → archived
-□ Drift detection (PSI, KS, MMD)    □ Scheduled via croniter
-□ PII audit trail                   □ PrivacyGuard + AuditLog
-□ Horizontal scaling                □ Swap DuckDB → PySpark
-□ Canary deployments                □ infradex Traefik 90/10
-□ Disaster recovery                 □ PVC snapshots + GitOps
-```
-
----
-
-## Get Started
-
-```bash
-# Library
-pip install dataenginex
-
-# Web UI
-docker compose up
-# → http://localhost:7860
-```
-
-**Read more:**
-- [Architecture Overview](/ARCHITECTURE.md) — Platform-wide design
-- [DataEngineX Architecture](/docs/dataenginex/latest/architecture/) — Library internals
-- [DEX Studio Architecture](/docs/dex-studio/latest/architecture/) — Web UI design
-- [InfraDEX Architecture](/docs/infradex/latest/architecture/) — GitOps infrastructure
-
----
-
-*Philosophy version: 0.5.x | Updated: 2026-07-20*
+The platform is under construction, milestone by milestone,
+in the open. The foundation's definition models, engine,
+state store, and receipts exist and are tested; the rest is
+design with named gates, and we say so. The full design
+lives in the dataenginex repository under `docs/`.
